@@ -1,4 +1,4 @@
-static void Operations(cpu *CPU, uint8 VX, uint8 VY, uint8 N4)
+static void Operations(cpu *CPU, u8 VX, u8 VY, u8 N4)
 {
     // NOTE(samuel): Logical and arithmetics operations.
     switch(N4)
@@ -28,68 +28,68 @@ static void Operations(cpu *CPU, uint8 VX, uint8 VY, uint8 N4)
 
         case 0x4 :
         {
-            uint8 Flag = ((CPU->Registers[VX] + CPU->Registers[VY]) > 0xFF);
+            u8 Flag = ((CPU->Registers[VX] + CPU->Registers[VY]) > 0xFF);
             CPU->Registers[VX] += CPU->Registers[VY];
             CPU->Registers[0xF] = Flag;
         } break;
 
         case 0x5 :
         {
-            uint8 Flag = (CPU->Registers[VX] >= CPU->Registers[VY]);
+            u8 Flag = (CPU->Registers[VX] >= CPU->Registers[VY]);
             CPU->Registers[VX] -= CPU->Registers[VY];
             CPU->Registers[0xF] = Flag;
         } break;
 
         case 0x6 :
         {
-            uint8 Value = (uint8)((CPU->Registers[VX] & 0x1) > 0);
+            u8 Value = (u8)((CPU->Registers[VX] & 0x1) > 0);
             CPU->Registers[VX] = CPU->Registers[VY] >> 1;
             CPU->Registers[0xF] = Value;
         } break;
 
         case 0x7 :
         {
-            uint8 Flag = (CPU->Registers[VY] >= CPU->Registers[VX]);
+            u8 Flag = (CPU->Registers[VY] >= CPU->Registers[VX]);
             CPU->Registers[VX] = (CPU->Registers[VY] - CPU->Registers[VX]);
             CPU->Registers[0xF] = Flag;
         } break;
 
         case 0xE :
         {
-            uint8 Value = (uint8)((CPU->Registers[VX] & (0x1 << 7)) > 0);
+            u8 Value = (u8)((CPU->Registers[VX] & (0x1 << 7)) > 0);
             CPU->Registers[VX] = CPU->Registers[VY] << 1;
             CPU->Registers[0xF] = Value;
         } break;
     }
 }
 
-void Draw(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 VY, uint8 N4)
+void Draw(cpu *CPU, chip8 *Chip8, memory *Memory, u8 VX, u8 VY, u8 N4)
 {
-    uint8 NumRows = N4;
+    u8 NumRows = N4;
 
-    uint8 X = CPU->Registers[VX] % DISPLAY_WIDTH;
-    uint8 Y = CPU->Registers[VY] % DISPLAY_HEIGHT;
+    u8 X = CPU->Registers[VX] % DISPLAY_WIDTH;
+    u8 Y = CPU->Registers[VY] % DISPLAY_HEIGHT;
 
     CPU->Registers[0xF] = 0;
 
-    for(uint8 Row = 0; Row < NumRows; Row++)
+    for(u8 Row = 0; Row < NumRows; Row++)
     {
-        uint8 Sprite = ReadMemory(Memory, CPU->IndexRegister + Row);
+        u8 Sprite = ReadMemory(Memory, CPU->IndexRegister + Row);
 
         if((Y + Row) > DISPLAY_HEIGHT)
         {
             break;
         }
 
-        for(uint8 Bit = 0; Bit < 8; Bit++)
+        for(u8 Bit = 0; Bit < 8; Bit++)
         {
             if((X + Bit) > DISPLAY_WIDTH)
             {
                 break;
             }
 
-            uint8 Pixel = (Sprite & (0x80 >> Bit)) >> (7 - Bit);
-            uint8 *DisplayValue = &Chip8->Display[(Y + Row)*DISPLAY_WIDTH + (X + Bit)];
+            u8 Pixel = (Sprite & (0x80 >> Bit)) >> (7 - Bit);
+            u8 *DisplayValue = &Chip8->Display[(Y + Row)*DISPLAY_WIDTH + (X + Bit)];
 
             if(Pixel && *DisplayValue)
             {
@@ -101,7 +101,7 @@ void Draw(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 VY, uint8 N4)
     }
 }
 
-static void KeyPress(cpu *CPU, uint8 *Keypad, uint8 VX, uint8 NN)
+static void KeyPress(cpu *CPU, u8 *Keypad, u8 VX, u8 NN)
 {
     switch(NN)
     {
@@ -123,7 +123,7 @@ static void KeyPress(cpu *CPU, uint8 *Keypad, uint8 VX, uint8 NN)
     }
 }
 
-static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 NN)
+static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, u8 VX, u8 NN)
 {
     switch(NN)
     {
@@ -134,7 +134,7 @@ static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 NN)
 
         case 0x0A :
         {
-            for(uint8 KeypadIndex = 0; KeypadIndex < KEYPAD_SIZE; KeypadIndex++)
+            for(u8 KeypadIndex = 0; KeypadIndex < KEYPAD_SIZE; KeypadIndex++)
             {
                 if(Chip8->Keypad[KeypadIndex])
                 {
@@ -169,30 +169,30 @@ static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 NN)
 
         case 0x29 :
         {
-            uint8 FontSize = 5;
-            CPU->IndexRegister = (uint8)(FONT_ADDRESS + CPU->Registers[VX]*FontSize);
+            u8 FontSize = 5;
+            CPU->IndexRegister = (u8)(FONT_ADDRESS + CPU->Registers[VX]*FontSize);
         } break;
 
         case 0x33 :
         {
-            uint8 Value = CPU->Registers[VX];
-            uint8 Data[] = {
-                (uint8)(Value / 100),
-                (uint8)((Value / 10) % 10),
-                (uint8)(Value % 10)
+            u8 Value = CPU->Registers[VX];
+            u8 Data[] = {
+                (u8)(Value / 100),
+                (u8)((Value / 10) % 10),
+                (u8)(Value % 10)
             };
             WriteToMemory(Memory, Data, ArrayCount(Data), CPU->IndexRegister);
-            //Memory[CPU->IndexRegister + 0] = (uint8)(Value / 100);
-            //Memory[CPU->IndexRegister + 1] = (uint8)((Value / 10) % 10);
-            //Memory[CPU->IndexRegister + 2] = (uint8)(Value % 10);
+            //Memory[CPU->IndexRegister + 0] = (u8)(Value / 100);
+            //Memory[CPU->IndexRegister + 1] = (u8)((Value / 10) % 10);
+            //Memory[CPU->IndexRegister + 2] = (u8)(Value % 10);
         } break;
 
         case 0x55 :
         {
             // TODO(samuel): Implement quirks
-            for(uint8 Index = 0; Index <= VX; Index++)
+            for(u8 Index = 0; Index <= VX; Index++)
             {
-                WriteToMemory(Memory, &CPU->Registers[Index], sizeof(uint8), CPU->IndexRegister++);
+                WriteToMemory(Memory, &CPU->Registers[Index], sizeof(u8), CPU->IndexRegister++);
                 //Memory[CPU->IndexRegister++] = CPU->Registers[Index];
             }
             //CPU->IndexRegister++;
@@ -201,7 +201,7 @@ static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 NN)
         case 0x65 :
         {
             // TODO(samuel): Implement quirks
-            for(uint8 Index = 0; Index <= VX; Index++)
+            for(u8 Index = 0; Index <= VX; Index++)
             {
                 CPU->Registers[Index] = ReadMemory(Memory, CPU->IndexRegister++);
                 //CPU->Registers[Index] = Memory[CPU->IndexRegister++];
@@ -215,20 +215,20 @@ static void Misc(cpu *CPU, chip8 *Chip8, memory *Memory, uint8 VX, uint8 NN)
 static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
 {
     // Fetching
-    uint16 OpCode = (uint16)(((uint16)ReadMemory(Memory, CPU->ProgramCounter) << 8) | ReadMemory(Memory, CPU->ProgramCounter + 1));
+    u16 OpCode = (u16)(((u16)ReadMemory(Memory, CPU->ProgramCounter) << 8) | ReadMemory(Memory, CPU->ProgramCounter + 1));
     if(OpCode)
     {
         CPU->ProgramCounter += 2;
     }
 
     // NOTE(samuel): Separate by nimbles
-    uint8 N1 = (uint8)((OpCode & 0xF000) >> 12);
-    uint8 VX = (uint8)((OpCode & 0x0F00) >> 8);
-    uint8 VY = (uint8)((OpCode & 0x00F0) >> 4);
-    uint8 N4 = (uint8)((OpCode & 0x000F) >> 0);
+    u8 N1 = (u8)((OpCode & 0xF000) >> 12);
+    u8 VX = (u8)((OpCode & 0x0F00) >> 8);
+    u8 VY = (u8)((OpCode & 0x00F0) >> 4);
+    u8 N4 = (u8)((OpCode & 0x000F) >> 0);
 
-    uint8 NN = (uint8)(OpCode & 0x00FF);
-    uint16 NNN = (OpCode & 0x0FFF);
+    u8 NN = (u8)(OpCode & 0x00FF);
+    u16 NNN = (OpCode & 0x0FFF);
 
     switch(N1)
     {
@@ -237,7 +237,7 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
             if(OpCode == 0x00E0)
             {
                 // NOTE(samuel): Clear the display
-                for(uint32 ScreenIndex = 0; ScreenIndex < ArrayCount(Chip8->Display); ScreenIndex++)
+                for(u32 ScreenIndex = 0; ScreenIndex < ArrayCount(Chip8->Display); ScreenIndex++)
                 {
                     Chip8->Display[ScreenIndex] = 0;
                 }
@@ -250,7 +250,7 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
 
         case 0x1 :
         {
-            uint16 Address = NNN;
+            u16 Address = NNN;
             CPU->ProgramCounter = Address;
         } break;
 
@@ -258,13 +258,13 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
         {
             StackPush(Chip8, CPU->ProgramCounter);
 
-            uint16 Address = NNN;
+            u16 Address = NNN;
             CPU->ProgramCounter = Address;
         } break;
 
         case 0x3 :
         {
-            uint8 Value = NN;
+            u8 Value = NN;
 
             if(CPU->Registers[VX] == Value)
             {
@@ -274,7 +274,7 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
 
         case 0x4 :
         {
-            uint8 Value = NN;
+            u8 Value = NN;
 
             if(CPU->Registers[VX] != Value)
             {
@@ -292,14 +292,14 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
 
         case 0x6 :
         {
-            uint8 Value = NN;
+            u8 Value = NN;
 
             CPU->Registers[VX] = Value;
         } break;
 
         case 0x7 :
         {
-            uint8 Value = NN;
+            u8 Value = NN;
 
             CPU->Registers[VX] += Value;
         } break;
@@ -319,21 +319,21 @@ static void Cycle(cpu *CPU, chip8 *Chip8, memory *Memory)
 
         case 0xA :
         {
-            uint16 Value = NNN;
+            u16 Value = NNN;
             CPU->IndexRegister = Value;
         } break;
 
         case 0xB :
         {
-            uint16 Value = NNN;
-            CPU->ProgramCounter = (uint16)(Value + CPU->Registers[0]);
+            u16 Value = NNN;
+            CPU->ProgramCounter = (u16)(Value + CPU->Registers[0]);
         } break;
 
         case 0xC :
         {
-            uint8 Rand = (uint8)rand();
-            uint8 Value = NN;
-            CPU->Registers[VX] = (uint8)(Rand & Value);
+            u8 Rand = (u8)rand();
+            u8 Value = NN;
+            CPU->Registers[VX] = (u8)(Rand & Value);
         } break;
 
         case 0xD :

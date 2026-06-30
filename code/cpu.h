@@ -3,9 +3,9 @@
 
 struct cpu
 {
-    uint8 Registers[16];
-    uint16 IndexRegister;
-    uint16 ProgramCounter;
+    u8 Registers[16];
+    u16 IndexRegister;
+    u16 ProgramCounter;
 };
 
 #endif // CPU_H
