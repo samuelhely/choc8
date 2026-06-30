@@ -1,3 +1,3 @@
 @echo off
 
-start nvim W:\personal\chip8\code
+start /max nvim -c "colorscheme olive-crt" W:\personal\chip8
