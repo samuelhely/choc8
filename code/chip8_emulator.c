@@ -8,7 +8,7 @@ internal u8 ReadMemory(chip8_memory *Memory, u32 Address)
 internal void WriteToMemory(chip8_memory *Memory, u8 *Data, size_t Size, u32 BaseAddress)
 {
     Assert(BaseAddress < ArrayCount(Memory->Data));
-    Assert(Size < ArrayCount(Memory->Data));
+    Assert(Size <= ArrayCount(Memory->Data));
 
     for (u32 DataIndex = 0; DataIndex < Size; ++DataIndex)
     {
@@ -77,7 +77,7 @@ internal void Operations(chip8_emulator *Emulator, u8 VX, u8 VY, u8 N4)
 
         case 0x6 :
         {
-            u8 Value = (u8)((Emulator->Registers[VX] & 0x1) > 0);
+            u8 Value = (u8)((Emulator->Registers[VY] & 0x1) > 0);
             Emulator->Registers[VX] = Emulator->Registers[VY] >> 1;
             Emulator->Registers[0xF] = Value;
         } break;
@@ -91,7 +91,7 @@ internal void Operations(chip8_emulator *Emulator, u8 VX, u8 VY, u8 N4)
 
         case 0xE :
         {
-            u8 Value = (u8)((Emulator->Registers[VX] & (0x1 << 7)) > 0);
+            u8 Value = (u8)((Emulator->Registers[VY] & (0x1 << 7)) > 0);
             Emulator->Registers[VX] = Emulator->Registers[VY] << 1;
             Emulator->Registers[0xF] = Value;
         } break;
@@ -417,18 +417,12 @@ internal void InitializeEmulator(chip8_emulator *Emulator, chip8_memory *Memory)
     Emulator->ProgramCounter = PC_START_ADDRESS;
 }
 
-internal void LoadROMIntoMemory(chip8_state *State, chip8_memory *Memory, char *Filename)
+internal void DrawDisplay(RenderTexture2D Target, chip8_emulator *Emulator, int OffsetX, int OffsetY, int Width, int Height,
+                          Color Background, Color Foreground)
 {
-    s32 Filesize = GetFileLength(Filename);
-    State->ROM = LoadFileData(Filename, &Filesize);
-    if(Filesize > 0 && State->ROM)
-    {
-        WriteToMemory(Memory, State->ROM, Filesize, PC_START_ADDRESS);
-    }
-}
+    BeginTextureMode(Target);
+    ClearBackground(Background);
 
-internal void DrawDisplay(chip8_emulator *Emulator, int OffsetX, int OffsetY, int Width, int Height)
-{
     s32 PixelSizeX = Width/DISPLAY_WIDTH;
     s32 PixelSizeY = Height/DISPLAY_HEIGHT;
 
@@ -436,23 +430,47 @@ internal void DrawDisplay(chip8_emulator *Emulator, int OffsetX, int OffsetY, in
     {
         for(s32 X = 0; X < DISPLAY_WIDTH; ++X)
         {
-            Color Pixel = BLACK;
+            Color Pixel = Background;
             
             u8 Value = Emulator->Display[Y*DISPLAY_WIDTH + X];
             if(Value == 1)
             {
-                Pixel = RED;
+                Pixel = Foreground;
             }
 
-            s32 ScreenX = X * PixelSizeX + OffsetX;
-            s32 ScreenY = Y * PixelSizeY + OffsetY;
+            s32 ScreenX = X * PixelSizeX;
+            s32 ScreenY = Y * PixelSizeY;
 
             DrawRectangle(ScreenX, ScreenY, PixelSizeX, PixelSizeY, Pixel);
         }
     }
+    
+    EndTextureMode();
 }
 
-internal void EmulatorUpdateAndRender(chip8_emulator *Emulator, chip8_memory *Memory, chip8_cpu *CPU)
+internal void UninitializeEmulator(chip8_emulator *Emulator, chip8_memory *Memory, RenderTexture2D Target)
+{
+    u8 MemZero[ArrayCount(Memory->Data)] = {0};
+    
+    WriteToMemory(Memory, MemZero, ArrayCount(MemZero), 0);
+    
+    for (u32 DataIndex = 0; DataIndex < ArrayCount(Emulator->Display); ++DataIndex)
+    {
+        Emulator->Display[DataIndex] = 0;
+    }
+}
+
+internal void LoadROMIntoMemory(chip8_state *State, chip8_memory *Memory)
+{
+    s32 Filesize = GetFileLength(State->LoadedFile);
+    State->ROM = LoadFileData(State->LoadedFile, &Filesize);
+    if(Filesize > 0 && State->ROM)
+    {
+        WriteToMemory(Memory, State->ROM, Filesize, PC_START_ADDRESS);
+    }
+}
+
+internal void EmulatorUpdateAndRender(RenderTexture2D Target, chip8_emulator *Emulator, chip8_memory *Memory, chip8_cpu *CPU)
 {
     // Input
     Emulator->Keypad[1] = IsKeyDown(KEY_ONE) ? 1 : 0;
@@ -492,43 +510,6 @@ internal void EmulatorUpdateAndRender(chip8_emulator *Emulator, chip8_memory *Me
         //IsAudioStreamPlaying(*Audio);
         //StopAudioStream(*Audio);
     }
-
-    BeginDrawing();
-    ClearBackground(RAYWHITE);
-    
-#if 0
-    s32 PixelSize = 10;
-    s32 ScreenWidth = DISPLAY_WIDTH*PixelSize;
-    s32 ScreenHeight = DISPLAY_HEIGHT*PixelSize;
-
-    u8 *Row = (u8*)Emulator->Display; 
-
-    for(u32 Y = 0; Y < DISPLAY_HEIGHT; Y++)
-    {
-        for(u32 X = 0; X < DISPLAY_WIDTH; X++)
-        {
-            u8 Value = (u8)Emulator->Display[Y*DISPLAY_WIDTH + X];
-            Color Pixel = BLACK;
-            if(Value == 1)
-            {
-                Pixel = RED;
-            }
-
-            s32 MinX = X * PixelSize;
-            s32 MinY = Y * PixelSize;
-            s32 MaxX = MinX + PixelSize;
-            s32 MaxY = MinY + PixelSize;
-
-            DrawRectangle(MinX, MinY, MaxX, MaxY, Pixel);
-        }
-    }
-#else
-    DrawDisplay(Emulator, 10, 10, 640, 320);
-    //DrawRectangle(10, 10, 320, 160, RED);
-#endif
-
-    //DrawRectangle(DISPLAY_WIDTH*PixelSize, 0, SCREEN_WIDTH, SCREEN_HEIGHT, WHITE);
-    //DrawRectangle(0, DISPLAY_HEIGHT*PixelSize, DISPLAY_WIDTH*PixelSize, SCREEN_HEIGHT, WHITE);
-
-    EndDrawing();
+                
+    DrawDisplay(Target, Emulator, 0, MENU_TOP_HEIGHT, 640, 320, BLACK, RED);
 }

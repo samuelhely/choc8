@@ -24,17 +24,19 @@ typedef double f64;
 
 #define ArrayCount(Array)(sizeof(Array)/sizeof(((Array)[0])))
 
-#define SCREEN_WIDTH 960
-#define SCREEN_HEIGHT 540
+#define DISPLAY_WIDTH 64
+#define DISPLAY_HEIGHT 32
+
+#define MENU_TOP_HEIGHT 40
+
+#define SCREEN_WIDTH DISPLAY_WIDTH*10
+#define SCREEN_HEIGHT DISPLAY_HEIGHT*10
 
 #define STACK_SIZE 16
 #define KEYPAD_SIZE 16
 
 #define PC_START_ADDRESS 0x200
 #define FONT_ADDRESS 0x50
-
-#define DISPLAY_WIDTH 64
-#define DISPLAY_HEIGHT 32
 
 typedef struct {
     u16 Stack[STACK_SIZE];
@@ -64,6 +66,8 @@ typedef struct {
 
 // TODO(samuel): Quirks, SUPER CHIP8, Debug, Keyboard, Volume
 typedef struct {
+    char *LoadedFile;
+    char *LoadedFilename;
     u8 *ROM;
     b32 IsRunning;
 } chip8_state;

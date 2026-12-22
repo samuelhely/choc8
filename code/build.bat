@@ -1,6 +1,6 @@
 @echo off
 
-set COMPILER_FLAGS=-Oi -Zi -FC -WX -W4 -wd4189 -wd4996 -wd4101 -wd4100 -wd4456 -nologo
+set COMPILER_FLAGS=-Oi -Zi -FC -WX -W4 -wd4189 -wd4996 -wd4101 -wd4100 -wd4456 -wd4090 -nologo
 
 REM set LINKER_FLAGS=shell32.lib user32.lib raylib.lib gdi32.lib opengl32.lib winmm.lib
 set LINKER_FLAGS=gdi32.lib msvcrt.lib raylib.lib winmm.lib user32.lib shell32.lib

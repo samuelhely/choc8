@@ -8,16 +8,25 @@
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
 
-// TODO(samuel): Move to chip8_state
-f32 tSine = 0.0f;
+/*
+ * TODO(samuel):
+ * - Configurations
+ *   - Chip8 quirks
+ *   - Audio Volume
+ *   - Change resolution
+ *   - Control CPU clock speed
+ *   - Show debug info
+ * - Super Chip8 Mode???
+*/
 
-// platform
+// TODO(samuel): Move to chip8_state
+global f32 tSine = 0.0f;
+
+// Platform
 //  - Audio
-//  - Config
 //  - Buffer
 //  - Timing
 //  - Input
-//  - UI
 
 // Emulator
 // - Cycle
@@ -45,29 +54,59 @@ internal void InputAudioCallback(void *Buffer, u32 Frames)
             tSine -= 2.0f*PI;
         }
     }
+}
 
+internal void LoadFile(chip8_state *State, chip8_emulator *Emulator, chip8_memory *Memory, RenderTexture2D Target)
+{
+    FilePathList DropedFiles = {0};
+    
+    if(State->ROM)
+    {
+        TraceLog(LOG_WARNING, "unload");
+        UninitializeEmulator(Emulator, Memory, Target);
+        State->ROM = 0;
+        State->LoadedFile = "";
+    }
+
+    DropedFiles = LoadDroppedFiles();
+    char *Filename = DropedFiles.paths[0];
+    if(IsFileExtension(Filename, ".ch8"))
+    {
+        State->LoadedFile = Filename;
+        State->LoadedFilename = GetFileName(Filename);
+
+        if(!State->ROM)
+        {
+            LoadROMIntoMemory(State, Memory);
+            InitializeEmulator(Emulator, Memory);
+            State->IsRunning = true;
+            TraceLog(LOG_WARNING, "load");
+        }
+    }
+    
+    UnloadDroppedFiles(DropedFiles);
 }
 
 int main()
 {
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Chip 8 Emulator");
+    char *WindowTitle = "Choc8";
+    int Width = SCREEN_WIDTH;
+    int Height = SCREEN_HEIGHT;
+    InitWindow(Width, Height, WindowTitle);
+
+    RenderTexture2D DisplayTarget = LoadRenderTexture(Width, Height); 
 
     chip8_state State = {0};
+    State.LoadedFilename = " - No ROM loaded";
     chip8_emulator Emulator = {0};
     chip8_memory Memory = {0};
     
     chip8_cpu CPU = {0};
-    CPU.ClockHz = 480;
+    CPU.ClockHz = 500;
     CPU.TimingHz = 60;
     CPU.InstructionsPerFrame = (f32)CPU.ClockHz/(f32)CPU.TimingHz;
     CPU.TimingPeriod = 1.0f/(f32)CPU.TimingHz;
     
-    InitializeEmulator(&Emulator, &Memory);
-
-    // TODO(samuel): Create a file picker and load to memory
-    char *Filename = "IBM_logo.ch8";
-    LoadROMIntoMemory(&State, &Memory, Filename);
-
     InitAudioDevice();
     AudioStream Audio = {0};
     if(IsAudioDeviceReady())
@@ -82,19 +121,44 @@ int main()
     f64 LastTime = GetTime();
     while(!WindowShouldClose())
     {
-        f64 EndTime = GetTime();
-        f32 DeltaTime = (f32)(EndTime - LastTime);
-        LastTime = EndTime;
-
-        AccumulatorRenderTime += DeltaTime;
-        
-        while(AccumulatorRenderTime > CPU.TimingPeriod)
+        if(IsFileDropped())
         {
-            // EmulatorUpdateAndRender(Rectangle Buffer, AudioStream Audio);
-            EmulatorUpdateAndRender(&Emulator, &Memory, &CPU);
+            State.IsRunning = false;
+            LoadFile(&State, &Emulator, &Memory, DisplayTarget);
 
-            AccumulatorRenderTime -= CPU.TimingPeriod;
+            SetWindowTitle(State.LoadedFilename);
         }
+
+        if(IsKeyPressed(KEY_P))
+        {
+            State.IsRunning = !State.IsRunning;
+        }
+        
+        if(State.IsRunning)
+        {
+            f64 EndTime = GetTime();
+            f32 DeltaTime = (f32)(EndTime - LastTime);
+            LastTime = EndTime;
+
+            AccumulatorRenderTime += DeltaTime;
+
+            while(AccumulatorRenderTime > CPU.TimingPeriod)
+            {
+                // EmulatorUpdateAndRender(Rectangle Buffer, AudioStream Audio);
+                EmulatorUpdateAndRender(DisplayTarget, &Emulator, &Memory, &CPU);
+                
+                AccumulatorRenderTime -= CPU.TimingPeriod;
+            }
+        }
+
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+        
+        Rectangle DisplaySource = {0.0f, 0.0f, (float)DisplayTarget.texture.width, (float)-DisplayTarget.texture.height};
+        Rectangle DisplayDest = {0.0f, 0.0f, (float)DisplayTarget.texture.width, (float)DisplayTarget.texture.height};
+        DrawTexturePro(DisplayTarget.texture, DisplaySource, DisplayDest, (Vector2){0, 0}, 0.0f, WHITE);
+        
+        EndDrawing();
     }
 
     CloseAudioDevice();
