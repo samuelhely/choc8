@@ -1,6 +1,12 @@
-!code/build.bat
-!code/chip8*
-!code/raylib*
+code/chip8.h
+code/chip8.cpp
+code/cpu.cpp
+code/cpu.h
+code/cycle.cpp
+code/emulator.c
+code/emulator.h
+code/win32_emulator.h
+code/win32_emulator.cpp
 build/
 data/
 misc/
