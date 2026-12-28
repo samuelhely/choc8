@@ -1,8 +1,8 @@
 !code/build.bat
 !code/chip8*
 !code/raylib*
-/build/
-/data/
-/misc/
-/reference/
+build/
+data/
+misc/
+reference/
 Chip8.lnk
