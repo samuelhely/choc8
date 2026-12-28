@@ -109,16 +109,16 @@ internal void Draw(chip8_emulator *Emulator, chip8_memory *Memory, u8 VX, u8 VY,
 
     for(s32 Row = 0; Row < NumRows; Row++)
     {
-        u8 Sprite = ReadMemory(Memory, Emulator->IndexRegister + Row);
+        u8 Sprite = ReadMemory(Memory, Emulator->IndexRegister + (u16)Row);
 
-        if((Y + Row) > DISPLAY_HEIGHT)
+        if((Y + Row) >= DISPLAY_HEIGHT)
         {
             break;
         }
 
         for(s32 Bit = 0; Bit < 8; Bit++)
         {
-            if((X + Bit) > DISPLAY_WIDTH)
+            if((X + Bit) >= DISPLAY_WIDTH)
             {
                 break;
             }
@@ -470,7 +470,7 @@ internal void LoadROMIntoMemory(chip8_state *State, chip8_memory *Memory)
     }
 }
 
-internal void EmulatorUpdateAndRender(RenderTexture2D Target, chip8_emulator *Emulator, chip8_memory *Memory, chip8_cpu *CPU)
+internal void EmulatorUpdateAndRender(RenderTexture2D Target, chip8_emulator *Emulator, chip8_memory *Memory, chip8_cpu *CPU, AudioStream *Audio)
 {
     // Input
     Emulator->Keypad[1] = IsKeyDown(KEY_ONE) ? 1 : 0;
@@ -503,12 +503,12 @@ internal void EmulatorUpdateAndRender(RenderTexture2D Target, chip8_emulator *Em
     if(Emulator->SoundTimer > 0)
     {
         Emulator->SoundTimer--;
-        //PlayAudioStream(*Audio);
+        PlayAudioStream(*Audio);
     }
     else
     {
-        //IsAudioStreamPlaying(*Audio);
-        //StopAudioStream(*Audio);
+        IsAudioStreamPlaying(*Audio);
+        StopAudioStream(*Audio);
     }
                 
     DrawDisplay(Target, Emulator, 0, MENU_TOP_HEIGHT, 640, 320, BLACK, RED);

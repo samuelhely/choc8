@@ -43,7 +43,7 @@ internal void InputAudioCallback(void *Buffer, u32 Frames)
     for(u32 Index = 0; Index < Frames; Index++)
     {
         f32 SineValue = sinf(tSine);
-        s16 SampleValue = (s16)(SineValue*2000);
+        s16 SampleValue = (s16)(SineValue*5000);
 
         *Data++ = SampleValue;
         *Data++ = SampleValue;
@@ -102,7 +102,7 @@ int main()
     chip8_memory Memory = {0};
     
     chip8_cpu CPU = {0};
-    CPU.ClockHz = 500;
+    CPU.ClockHz = 540;
     CPU.TimingHz = 60;
     CPU.InstructionsPerFrame = (f32)CPU.ClockHz/(f32)CPU.TimingHz;
     CPU.TimingPeriod = 1.0f/(f32)CPU.TimingHz;
@@ -145,7 +145,7 @@ int main()
             while(AccumulatorRenderTime > CPU.TimingPeriod)
             {
                 // EmulatorUpdateAndRender(Rectangle Buffer, AudioStream Audio);
-                EmulatorUpdateAndRender(DisplayTarget, &Emulator, &Memory, &CPU);
+                EmulatorUpdateAndRender(DisplayTarget, &Emulator, &Memory, &CPU, &Audio);
                 
                 AccumulatorRenderTime -= CPU.TimingPeriod;
             }
