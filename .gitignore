@@ -2,6 +2,7 @@
 !code/chip8*
 !code/raylib*
 build/
-data/
+data/*
+misc/*
 reference/
 Chip8.lnk
